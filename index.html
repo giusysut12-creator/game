@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harmonia – Seasonal Color Analysis Tool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --teal:#00B4C4; --petrol:#1B6B72; --cream:#FDF6EC; --gold:#C9A84C; --danger:#D53F3F; --radius:16px; }
+    *{box-sizing:border-box} body{margin:0;font-family:'DM Sans',sans-serif;color:#14363a;background:
+      radial-gradient(circle at 10% 10%, #ffffff88, transparent 40%),
+      radial-gradient(circle at 85% 15%, #00b4c422, transparent 45%),
+      radial-gradient(circle at 20% 85%, #c9a84c2e, transparent 45%),
+      linear-gradient(130deg,#f8f1e6,#e7f7f8 55%,#edf8f4);min-height:100vh}
+    .container{max-width:1000px;margin:0 auto;padding:20px}
+    .card{background:#ffffffe6;border-radius:var(--radius);box-shadow:0 12px 30px #1b6b7220;padding:20px}
+    header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+    h1{font-family:'Playfair Display',serif;margin:0;color:var(--petrol);font-size:2.4rem}
+    .subtitle{margin:6px 0 0;color:#325f63}
+    button{border:none;border-radius:999px;padding:12px 20px;cursor:pointer;font-weight:700}
+    .icon-btn{width:42px;height:42px;border-radius:50%;background:#fff;color:var(--petrol);box-shadow:0 6px 15px #00000014}
+    details{margin-top:16px}.season-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .season-item{padding:12px;border-radius:12px;background:#fff;border:1px solid #dcefed}
+    .swatches{display:flex;gap:8px;margin-top:8px}.sw{width:22px;height:22px;border-radius:50%;border:1px solid #00000022}
+    .upload{margin-top:18px;border:2px dashed #7fcad1;border-radius:var(--radius);padding:30px;text-align:center;background:#fff8}
+    .upload.pulse{animation:pulse 1.6s infinite}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 #00b4c433}50%{box-shadow:0 0 0 12px #00b4c400}}
+    .preview{max-width:220px;border-radius:12px;margin-top:12px}
+    .cta{margin-top:14px;background:linear-gradient(120deg,var(--petrol),var(--teal));color:#fff;width:100%}
+    .cta:disabled{opacity:.45;cursor:not-allowed}
+    .hidden{display:none}
+    .loader{height:10px;border-radius:99px;background:#d2ecef;overflow:hidden;position:relative}
+    .loader::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,#fff 50%,transparent 80%);animation:shimmer 1.2s infinite}
+    @keyframes shimmer{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+    .badge{font-family:'Playfair Display',serif;font-size:2rem;background:linear-gradient(140deg,#fff,#f4efe3);padding:16px;border-radius:14px;border:1px solid #efe2c5;display:inline-block;animation:pop .5s ease}
+    @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+    .tag{display:inline-block;padding:6px 12px;border-radius:999px;background:#e4f8fb;color:#045e67;font-weight:700}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:8px 12px;background:#f2f7f6;border-radius:999px}
+    .palette,.avoid{display:grid;gap:12px}.palette{grid-template-columns:repeat(4,minmax(0,1fr))}.avoid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .swatch{position:relative;border-radius:12px;min-height:90px;padding:8px;color:#fff;text-shadow:0 1px 2px #0008;display:flex;align-items:flex-end;cursor:pointer;transition:transform .2s}
+    .swatch:hover{transform:translateY(-2px)} .swatch .hex{font-size:.8rem;background:#0004;padding:3px 7px;border-radius:8px}
+    .swatch .tooltip{position:absolute;left:8px;top:8px;background:#173f44;color:#fff;font-size:.75rem;padding:8px;border-radius:8px;opacity:0;transform:translateY(4px);transition:.2s;pointer-events:none;max-width:90%}
+    .swatch:hover .tooltip{opacity:1;transform:translateY(0)}
+    .avoid .swatch::after{content:'✕';position:absolute;right:8px;top:6px;color:#ffced0;font-size:1.4rem;font-weight:700}
+    .result-section{opacity:0;transform:translateY(15px);animation:reveal .55s forwards}.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
+    @keyframes reveal{to{opacity:1;transform:none}}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}.secondary{background:#f6f7f7;color:#1b6b72}
+    .gold{background:linear-gradient(120deg,#d6bd78,var(--gold));color:#fff}
+    .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#173f44;color:#fff;padding:10px 16px;border-radius:999px;opacity:0;transition:.2s}
+    .toast.show{opacity:1}
+    .modal{position:fixed;inset:0;background:#0008;display:flex;justify-content:center;align-items:center;padding:20px}.modal-box{background:#fff;border-radius:16px;max-width:460px;width:100%;padding:20px}
+    .modal input{width:100%;padding:12px;border:1px solid #d5e3e3;border-radius:10px;margin:10px 0}
+    .banner{background:#fff4d8;color:#6b4c00;padding:10px 12px;border-radius:10px;margin-top:12px}
+    .celeb{display:flex;gap:10px;flex-wrap:wrap}.avatar{background:#fff;border:1px solid #e2eceb;border-radius:999px;padding:8px 12px}
+    .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}.piece{position:absolute;width:8px;height:14px;animation:fall 1.2s linear forwards}
+    @keyframes fall{to{transform:translateY(100vh) rotate(420deg);opacity:0}}
+    @media(max-width:700px){h1{font-size:2rem}.palette{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card">
+    <header>
+      <div><h1>Harmonia</h1><p class="subtitle">Seasonal Color Analysis Tool · Armocromia personalizzata in pochi secondi</p></div>
+      <button class="icon-btn" id="settingsBtn" title="Impostazioni">⚙</button>
+    </header>
+    <div id="lastBanner" class="banner hidden">Ultima analisi caricata automaticamente.</div>
+    <details>
+      <summary><strong>Scopri le 4 macro stagioni</strong></summary>
+      <div class="season-grid" id="seasons"></div>
+    </details>
+    <label id="uploadArea" class="upload pulse">
+      <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <strong>Trascina qui la tua foto o clicca per selezionarla</strong>
+      <p>Formati supportati: JPG, PNG, WEBP · Max 5MB</p>
+      <img id="preview" class="preview hidden" alt="Anteprima foto">
+    </label>
+    <button id="analyzeBtn" class="cta" disabled>Analizza il mio colore</button>
+    <div id="loaderWrap" class="hidden" style="margin-top:14px"><div class="loader"></div></div>
+    <section id="results" class="hidden" style="margin-top:18px"></section>
+  </div>
+</div>
+<div id="toast" class="toast">Copiato!</div>
+<div id="apiModal" class="modal hidden"><div class="modal-box">
+  <h3>Inserisci la tua API key Anthropic</h3>
+  <p>La chiave viene salvata solo nel tuo browser. Recuperala da <a href="https://console.anthropic.com" target="_blank" rel="noreferrer">console.anthropic.com</a>.</p>
+  <input id="apiKeyInput" type="password" placeholder="sk-ant-...">
+  <button id="saveApiKey" class="cta">Salva chiave</button>
+</div></div>
+<script>
+const SYSTEM_PROMPT = `Sei un'esperta certificata di armocromia con 20 anni di esperienza. Analizzi sottotono della pelle, colore degli occhi e capelli per determinare la stagione armocromica secondo il sistema delle 12 stagioni (Primavera Chiara, Primavera Calda, Primavera Brillante, Estate Chiara, Estate Fredda, Estate Morbida, Autunno Caldo, Autunno Profondo, Autunno Morbido, Inverno Freddo, Inverno Profondo, Inverno Brillante).
+
+Rispondi SOLO in formato JSON valido, nessun testo fuori dal JSON:
+{
+  'stagione': 'Nome stagione',
+  'sottotono': 'Caldo/Freddo/Neutro',
+  'descrizione': 'Descrizione poetica e precisa (3-4 frasi)',
+  'caratteristiche': ['3 caratteristiche fisiche osservate'],
+  'palette_consigliata': [
+    {'nome': 'Nome colore', 'hex': '#XXXXXX', 'uso': 'suggerimento pratico'}
+  ],
+  'colori_da_evitare': [
+    {'nome': 'Nome colore', 'hex': '#XXXXXX', 'motivo': 'perché evitarlo'}
+  ],
+  'consigli_stile': 'Paragrafo con consigli pratici per abbigliamento e makeup',
+  'celebrity_riferimento': ['2-3 celebrity con la stessa stagione']
+}
+palette_consigliata must have exactly 8 colors. colori_da_evitare must have exactly 4 colors.`;
+const seasonsData=[
+  {n:'Primavera',c:['#F7E07C','#FFB347','#FFD9A0','#7CCF85']},
+  {n:'Estate',c:['#C8D8F0','#B5C7E8','#DCCFE6','#9CC7C2']},
+  {n:'Autunno',c:['#B66A3C','#D8A25C','#7A4B33','#6F7B3C']},
+  {n:'Inverno',c:['#1F2C5C','#5A2A68','#0F5D7A','#C11940']}
+];
+let currentFile, optimizedImage;
+const $=id=>document.getElementById(id);
+function toast(msg='Copiato!'){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1200)}
+function showApiModal(){ $('apiModal').classList.remove('hidden'); }
+function hideApiModal(){ $('apiModal').classList.add('hidden'); }
+function ensureApiKey(){ if(!localStorage.getItem('harmonia_api_key')) showApiModal(); }
+function renderSeasons(){ $('seasons').innerHTML=seasonsData.map(s=>`<div class='season-item'><strong>${s.n}</strong><div class='swatches'>${s.c.map(c=>`<span class='sw' style='background:${c}'></span>`).join('')}</div></div>`).join('') }
+function fileError(m){alert(m)}
+function validateFile(f){if(!f) return false; if(!['image/jpeg','image/png','image/webp'].includes(f.type)) return fileError('Formato non supportato. Usa JPG, PNG o WEBP'),false; if(f.size>5*1024*1024) return fileError('Il file è troppo grande. Massimo 5MB'),false; return true;}
+function setPreview(file){const r=new FileReader();r.onload=e=>{$('preview').src=e.target.result;$('preview').classList.remove('hidden')};r.readAsDataURL(file)}
+async function optimizeImage(file){
+  const img=await createImageBitmap(file); let {width,height}=img; const maxSide=1000; const ratio=Math.min(1,maxSide/Math.max(width,height)); width=Math.round(width*ratio); height=Math.round(height*ratio);
+  const c=document.createElement('canvas'); c.width=width; c.height=height; const ctx=c.getContext('2d'); ctx.drawImage(img,0,0,width,height);
+  let quality=0.8; let blob=await new Promise(r=>c.toBlob(r,'image/jpeg',quality));
+  while(blob.size>1024*1024 && quality>0.45){quality-=0.05; blob=await new Promise(r=>c.toBlob(r,'image/jpeg',quality));}
+  return blob;
+}
+function blobToBase64(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(blob);});}
+function confetti(){const c=document.createElement('div');c.className='confetti';for(let i=0;i<70;i++){const p=document.createElement('span');p.className='piece';p.style.left=Math.random()*100+'vw';p.style.top='-20px';p.style.background=['#00B4C4','#1B6B72','#C9A84C','#FDF6EC'][i%4];p.style.animationDelay=(Math.random()*0.5)+'s';c.appendChild(p)}document.body.appendChild(c);setTimeout(()=>c.remove(),1400)}
+function parseJsonSafe(text){try{return JSON.parse(text)}catch{const m=text.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch{}}return null}}
+async function analyze(retry=false){
+  if(!currentFile){alert('Carica prima una foto del tuo viso');return}
+  const key=localStorage.getItem('harmonia_api_key'); if(!key){showApiModal();return}
+  $('loaderWrap').classList.remove('hidden'); $('analyzeBtn').disabled=true;
+  try{
+    const b64=await blobToBase64(optimizedImage); const mediaType=optimizedImage.type || 'image/jpeg';
+    const body={model:'claude-sonnet-4-20250514',max_tokens:1400,system:SYSTEM_PROMPT,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mediaType,data:b64}},{type:'text',text:'Analizza questa foto del viso secondo il prompt di sistema.'}]}]};
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-calls':'true'},body:JSON.stringify(body)});
+    if(res.status===401 || res.status===403){showApiModal();throw new Error('API key invalid');}
+    if(!res.ok) throw new Error('http');
+    const data=await res.json(); const text=data?.content?.find?.(c=>c.type==='text')?.text || data?.content?.[0]?.text || '';
+    const parsed=parseJsonSafe(text);
+    if(!parsed){if(!retry) return analyze(true); throw new Error('parse')}
+    if((parsed.palette_consigliata||[]).length!==8 || (parsed.colori_da_evitare||[]).length!==4) throw new Error('parse');
+    localStorage.setItem('harmonia_last_result',JSON.stringify(parsed)); renderResults(parsed,true);
+  }catch(e){
+    if(e.message==='parse') alert('Analisi non riuscita. Riprova con una foto più luminosa');
+    else if(e.message!=='API key invalid') alert('Errore di connessione. Controlla la tua connessione internet');
+  } finally {$('loaderWrap').classList.add('hidden'); $('analyzeBtn').disabled=false;}
+}
+function createSwatch(item,avoid=false){const d=document.createElement('div');d.className='swatch';d.style.background=item.hex;d.innerHTML=`<span class='tooltip'><strong>${item.nome||''}</strong><br>${avoid?(item.motivo||''):(item.uso||'')}</span><span class='hex'>${item.hex}</span>`;d.onclick=()=>navigator.clipboard.writeText(item.hex).then(()=>toast());return d}
+function renderResults(r,fancy=false){
+  const root=$('results'); root.classList.remove('hidden'); if(fancy) confetti();
+  root.innerHTML=`
+    <div class='result-section'><div class='badge'>${r.stagione||'Stagione'}</div></div>
+    <div class='result-section d1' style='margin-top:12px'><span class='tag'>Sottotono: ${r.sottotono||'-'}</span><p>${r.descrizione||''}</p></div>
+    <div class='result-section d2'><h3>Caratteristiche rilevate</h3><div class='chips'>${(r.caratteristiche||[]).map(c=>`<span class='chip'>${c}</span>`).join('')}</div></div>
+    <div class='result-section d3'><h3>Palette consigliata</h3><div class='palette' id='paletteGrid'></div></div>
+    <div class='result-section d3'><h3>Colori da evitare</h3><div class='avoid' id='avoidGrid'></div></div>
+    <div class='result-section d4'><h3>Consigli stile</h3><p>${r.consigli_stile||''}</p><h3>Celebrity di riferimento</h3><div class='celeb'>${(r.celebrity_riferimento||[]).map(n=>`<span class='avatar'>👤 ${n}</span>`).join('')}</div></div>
+    <div class='actions result-section d4' style='margin-top:14px'><button id='dl' class='gold'>Scarica la tua palette</button><button id='reset' class='secondary'>Nuova analisi</button></div>`;
+  (r.palette_consigliata||[]).forEach(c=>$('paletteGrid').appendChild(createSwatch(c)));
+  (r.colori_da_evitare||[]).forEach(c=>$('avoidGrid').appendChild(createSwatch(c,true)));
+  $('dl').onclick=()=>downloadPalette(r); $('reset').onclick=reset;
+}
+function downloadPalette(r){
+  const c=document.createElement('canvas'); c.width=1200; c.height=800; const ctx=c.getContext('2d');
+  ctx.fillStyle='#FDF6EC'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle='#1B6B72'; ctx.font='bold 56px serif'; ctx.fillText(`Harmonia · ${r.stagione}`,60,90);
+  ctx.font='24px sans-serif'; (r.palette_consigliata||[]).forEach((p,i)=>{const x=60+(i%4)*280,y=150+Math.floor(i/4)*230; ctx.fillStyle=p.hex; ctx.fillRect(x,y,220,140); ctx.fillStyle='#14363a'; ctx.fillText(p.nome||'',x,y+175); ctx.fillText(p.hex||'',x,y+205)});
+  ctx.fillStyle='#c9a84c'; ctx.font='italic 24px serif'; ctx.fillText('Harmonia',1020,760);
+  const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download=`harmonia-${(r.stagione||'palette').replace(/\s+/g,'-').toLowerCase()}.png`; a.click();
+}
+function reset(){currentFile=null;optimizedImage=null;$('fileInput').value='';$('preview').classList.add('hidden');$('results').classList.add('hidden');$('results').innerHTML='';$('analyzeBtn').disabled=true;$('uploadArea').classList.add('pulse');}
+$('saveApiKey').onclick=()=>{const v=$('apiKeyInput').value.trim(); if(!v) return; localStorage.setItem('harmonia_api_key',v); hideApiModal();}
+$('settingsBtn').onclick=showApiModal;
+$('uploadArea').addEventListener('click',()=>$('fileInput').click());
+$('uploadArea').addEventListener('dragover',e=>{e.preventDefault();$('uploadArea').style.borderColor='#1B6B72'});
+$('uploadArea').addEventListener('dragleave',()=>$('uploadArea').style.borderColor='#7fcad1');
+$('uploadArea').addEventListener('drop',async e=>{e.preventDefault();$('uploadArea').style.borderColor='#7fcad1'; const f=e.dataTransfer.files[0]; if(!validateFile(f)) return; currentFile=f; setPreview(f); optimizedImage=await optimizeImage(f); $('analyzeBtn').disabled=false; $('uploadArea').classList.remove('pulse');});
+$('fileInput').addEventListener('change',async e=>{const f=e.target.files[0]; if(!validateFile(f)) return; currentFile=f; setPreview(f); optimizedImage=await optimizeImage(f); $('analyzeBtn').disabled=false; $('uploadArea').classList.remove('pulse');});
+$('analyzeBtn').onclick=()=>analyze(false);
+renderSeasons(); ensureApiKey();
+const last=localStorage.getItem('harmonia_last_result'); if(last){try{renderResults(JSON.parse(last),false); $('lastBanner').classList.remove('hidden')}catch{}}
+</script>
+</body>
+</html>
